@@ -143,6 +143,7 @@ With an existing Python 3.11 or newer installation, run these from this director
 ```sh
 python -B examples/demo.py
 python -B -m unittest discover -s examples -v
+python -B tools/public_scan.py   # exits 1 and lists path:line: rule if anything leaks
 ```
 
 The example runs a real check on disposable synthetic files. It considers five
