@@ -38,15 +38,23 @@ def make_repo(root: str, files: dict[str, str], email: str = NOREPLY) -> Path:
     return repo
 
 
-def scan(repo: Path) -> subprocess.CompletedProcess[str]:
+def scan(repo: Path, denylist: Path | None = None) -> subprocess.CompletedProcess[str]:
+    env = {k: v for k, v in os.environ.items() if k != 'PUBLIC_DENYLIST'}
+    if denylist:
+        env['PUBLIC_DENYLIST'] = str(denylist)
     return subprocess.run([sys.executable, '-B', str(SCANNER), str(repo)],
-                          capture_output=True, text=True)
+                          capture_output=True, text=True, env=env)
 
 
 class PublicScanTests(unittest.TestCase):
     def setUp(self) -> None:
         self.temporary = tempfile.TemporaryDirectory(prefix='jev-scan-test-')
         self.addCleanup(self.temporary.cleanup)
+
+    def denylist_path(self) -> Path:
+        other = tempfile.TemporaryDirectory(prefix='jev-deny-')
+        self.addCleanup(other.cleanup)
+        return Path(other.name)/'list.txt'
 
     def test_clean_repo_passes(self) -> None:
         repo = make_repo(self.temporary.name, {'notes.txt': 'plain text', '.env.example': 'MODE='})
@@ -76,6 +84,35 @@ class PublicScanTests(unittest.TestCase):
         result = scan(repo)
         self.assertEqual(result.returncode, 1)
         self.assertIn('commit-email', result.stdout)
+
+    def test_denylist_term_fails_by_location_without_printing_it(self) -> None:
+        repo = make_repo(self.temporary.name, {'notes.txt': 'ok\nthe ZZ-Fake-Codename ships'})
+        deny = self.denylist_path()
+        deny.write_text('# comment\nzz-fake-codename\n', encoding='utf8')
+        result = scan(repo, deny)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn('notes.txt:2: denylist', result.stdout.splitlines())
+        self.assertNotIn('codename', (result.stdout + result.stderr).lower())
+
+    def test_denylist_is_word_bounded_and_skipped_when_unset(self) -> None:
+        repo = make_repo(self.temporary.name, {'notes.txt': 'zz-fake-codenames and xzz-fake-codename'})
+        deny = self.denylist_path()
+        deny.write_text('zz-fake-codename\n', encoding='utf8')
+        self.assertEqual(scan(repo, deny).returncode, 0)
+        unset = scan(repo)
+        self.assertEqual(unset.returncode, 0)
+        self.assertIn('PUBLIC_DENYLIST not set', unset.stderr)
+
+    def test_broken_relative_link_fails_and_valid_ones_pass(self) -> None:
+        (Path(self.temporary.name)/'docs').mkdir()
+        repo = make_repo(self.temporary.name, {
+            'README.md': '[ok](docs/a.md#top) [web](https://example.test/x) [here](#x)\n'
+                         '[gone](docs/missing.md)\n```\n[fenced](nope.md)\n```',
+            'docs/a.md': '[up](../README.md) [bad](../nope.md)'})
+        result = scan(repo)
+        self.assertEqual(result.returncode, 1)
+        self.assertEqual(sorted(result.stdout.splitlines()),
+                         ['README.md:2: broken-link', 'docs/a.md:1: broken-link'])
 
 
 if __name__ == '__main__':

@@ -11,8 +11,9 @@ Something being public already doesn't make it safe to copy into a new release.
    private-project identifiers, and personal source material.
 2. **Run the scan.** `python -B tools/public_scan.py` checks tracked files
    and commit emails. It fails on credentials, tokens, private keys, home-directory
-   paths, `.env` files, and non-noreply emails. It prints the file and line, never
-   the value. Then review what it can't check: commit and tag messages, device
+   paths, `.env` files, non-noreply emails, broken relative links, and terms from
+   the private-name list named by `PUBLIC_DENYLIST` (never commit that list). It
+   prints the file and line, never the value. Then review what it can't check: commit and tag messages, device
    identifiers, contact details, other personal information, and unknown secret
    formats. Never put a matched secret in a public log or issue.
 3. **Review each finding.** Keep public attribution deliberate. Don't allowlist
