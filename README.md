@@ -1,5 +1,7 @@
 # Jev skills
 
+[Code](https://github.com/rustybladerunner/jev-skills) · [Project page](https://impossibletask.dev)
+
 > **This is experimental. We haven't validated it for production use.**
 > We have results from small synthetic studies and early trials. Independent
 > human review is incomplete, and we haven't shown general reliability, safety,
