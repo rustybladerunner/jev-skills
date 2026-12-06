@@ -9,13 +9,14 @@ Something being public already doesn't make it safe to copy into a new release.
    synthetic examples or reviewed summaries that don't identify people. Exclude
    private conversations, customer records, raw operational logs, account details,
    private-project identifiers, and personal source material.
-2. **Scan content and history before upload.** Include every commit that will
-   become public, along with commit/tag messages and author details. Check for
-   environment files, credentials, authentication headers, credentials in URLs,
-   home-directory paths, device identifiers, and contact details. Never put matched
-   secrets in a public log or issue.
+2. **Run the scan.** `python -B tools/public_scan.py` checks tracked files
+   and commit emails. It fails on credentials, tokens, private keys, home-directory
+   paths, `.env` files, and non-noreply emails. It prints the file and line, never
+   the value. Then review what it can't check: commit and tag messages, device
+   identifiers, contact details, other personal information, and unknown secret
+   formats. Never put a matched secret in a public log or issue.
 3. **Review each finding.** Keep public attribution deliberate. Don't allowlist
-   a whole file or dismiss an unexplained match. Automated patterns miss some
+   a whole file or dismiss an unexplained match. The scan misses some
    personal information and unknown secret formats.
 4. **Check the actual release package.** Review the archive and file inventory,
    not just the source folder. Prefer a reviewed export without private Git
